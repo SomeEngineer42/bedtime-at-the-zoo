@@ -48,14 +48,14 @@ dt{font-weight:800;font-size:20px;color:var(--sun)}dd{margin:0}
 </section></div>
 <section id="jobs"><h2>How to play</h2><dl>
 <div><dt>Setting up</dt><dd>Pick who's playing, then everyone puts any robot or spaceship on the spot with their name. That piece sets your color. Tap the stars by a name to change that player's level.</dd></div>
-<div><dt>Find your animals</dt><dd>They wear a picture of your piece, in its color. Bring your piece close and they get a berry, then follow you.</dd></div>
+<div><dt>Find your animals</dt><dd>They hop out of your own beds and wear a picture of your piece. Bring your piece close and they follow you.</dd></div>
 <div><dt>Lead them home</dt><dd>Your beds are at your side of the table. Bridges pop up by themselves when you reach the river.</dd></div>
 <div><dt>Wait, come back!</dt><dd>On the way to bed some animals run off for a drink or a snack. Catch yours and lead it to the river or an apple tree, and it will go to bed. Higher levels have more runaways, and some want both, so think about which is closer. Then remember what it asked for.</dd></div>
-<div><dt>Follow the dots</dt><dd>A trail in your color shows the next thing to do. At level 1 it's always there. At levels 2 and 3 it appears for your first animal, and later when you're stuck.</dd></div>
+<div><dt>Follow the light</dt><dd>At level 1 there's one thing to do at a time, and it's lit up. Dots in your color lead there, and a hand shows the move. At levels 2 and 3 you find your own way, and dots appear only when you're stuck.</dd></div>
 <div><dt>Tuck them in</dt><dd>Each animal thinks of a toy. Rest your piece on that toy to pick it up, then bring it home. Rub the blanket with your piece or a finger to tuck the animal in. At higher levels some ask for one more thing.</dd></div>
 <div><dt>Bad dreams</dt><dd>Sometimes a sleeping animal wakes up scared. Pat it three times or bring its owner's piece close, and it falls asleep again. Anyone can pat.</dd></div>
 <div><dt>Everybody together</dt><dd>Hands on heads for the owl, rub away the cloud, then push the elephant to bed and tap the stars. Every hand makes the elephant faster.</dd></div>
-<div><dt>All done early?</dt><dd>Your trail now leads to someone else's animal that needs help. If nobody needs you, catch fireflies. Tapping the grass drops berries, which any hungry animal will eat.</dd></div>
+<div><dt>All done early?</dt><dd>At levels 2 and 3, dots lead you to someone else's animal that needs help. At level 1, or when nobody needs you, catch fireflies. Tapping the grass drops berries, which any hungry animal will eat.</dd></div>
 </dl></section>
 <script src="voice.js"></script>
 <script>
@@ -142,7 +142,7 @@ function fresh(){
 // toys: what it wants, in order. Level 1 only asks for the two toys nearest that player.
 function animal(k,slot,right){const T=SEATS[k],close=[...SHELF].sort((a,b)=>dist(a,T)-dist(b,T)).slice(0,2).map(t=>t.t),toys=shuffle(level(k)===1?close:TOYS).slice(0,Math.random()<lev(k,'more')?2:1);
  return{o:k,k:KEYS.indexOf(k),sp:T.sp,toy:toys[0],toys,slot,right,x:0,y:0,st:'later',fed:false,wx:0,wy:0,wt:0,hop:rnd(0,6),face:1,see:0,wait:0,later:null,want:[],wantT:0,bolt:0}}
-const FIRST={left:[560,400],bottomLeft:[700,610],top:[770,440],right:[1360,400],bottomRight:[1220,610]};
+const FIRST={left:[590,530],bottomLeft:[760,700],top:[765,405],right:[1330,530],bottomRight:[1160,700]};
 // where level 1 players are looking: nobody else's animals should stand there
 const calmSpots=a=>Object.keys(SEATS).filter(k=>seats[k]&&k!==a.o&&level(k)===1).flatMap(k=>{const p=S?.pieces?.[k],n=S?.me?.[k]?.aim;return[p||loc(k,0,-190),n?n.to:{x:FIRST[k][0],y:FIRST[k][1]}]});
 function arrive(a){a.st='roam';a.out=1.3;a.x=a.right?rnd(1110,BOX.x1-60):rnd(BOX.x0+80,810);a.y=rnd(BOX.y0+30,BOX.y1-30);a.wt=a.wx=0;if(level(a.o)===1&&!a.slot)[a.x,a.y]=FIRST[a.o];else{let best=-1e9;const me=level(a.o)===1&&S?.pieces?.[a.o],R=me?side(me.x)<0?SEATS[a.o].x>960:me.x>960:a.right;for(let i=0;i<14;i++){const q={x:R?rnd(1110,BOX.x1-60):rnd(BOX.x0+80,810),y:rnd(BOX.y0+30,BOX.y1-30)},d=Math.min(400,...calmSpots(a).map(c=>dist(c,q)))-(me?Math.abs(dist(q,me)-330)*2:0);if(d>best){best=d;a.x=q.x;a.y=q.y}}}const b=bed(a);a.ox=b.x;a.oy=b.y}
@@ -391,7 +391,7 @@ function rules(dt){
  for(const f of s.flies){f.t+=dt;f.x+=Math.cos(f.t*1.3)*40*dt;f.y+=Math.sin(f.t*1.9)*34*dt}
  for(const b of s.berries)b.t+=dt;s.berries=s.berries.filter(b=>b.t<14&&!b.eaten);
  const line={};
- for(const a of s.animals){if(a.st==='sleep'&&a.dreamT>0&&(a.dreamT-=dt)<=0&&awake()>1)dream(a);   // never at the very end, when it would only hold everybody up
+ for(const a of s.animals){if(a.st==='sleep'&&a.dreamT>0&&!(level(a.o)===1&&a.dreamT<=dt&&s.animals.some(q=>q.o===a.o&&['follow','enter','pen','tuck'].includes(q.st)))&&(a.dreamT-=dt)<=0&&awake()>1)dream(a);   // never at the very end, when it would only hold everybody up, and at level 1 never in the middle of a job
   if(a.st==='dream'){if((a.bedT+=dt)>DREAM_SELF)soothe(a,3);continue}
   if(a.st==='sleep'||a.st==='later')continue;if(a.out>0){a.out-=dt;a.hop+=dt*9;if(a.st==='roam')continue}if(a.st==='roam'){const h=a.help&&s.pieces[a.help];a.by=h?.on&&dist(a,h)<NEAR?a.help:null}else if(a.st==='follow'&&a.help&&a.by!==a.help&&s.me[a.o].stuck>STUCK&&s.pieces[a.help].on&&dist(a,s.pieces[a.help])<NEAR)a.by=a.help;
   const by=a.by||a.o,L=s.pieces[by],m=s.me[by],den=s.me[a.o].den;
@@ -502,7 +502,7 @@ function spot(k,p){if(!real.here[k])return;const col=look(k).col;g.lineWidth=9;g
 const MID={x:960,y:560};
 function trail(k){const s=S,m=s.me[k],n=m.aim;if(!n||n.a.out>0||s.phase!=='play'||s.owl||s.cloud)return null;
  if(!m.help&&m.stuck<lev(k,'guide'))return null;
- const p=s.pieces[k],from=p.on===false?m.den:p,to=n.to,mid={x:MID.x+(m.den.x-MID.x)*.1,y:MID.y+(m.den.y-MID.y)*.1},pull=q=>{const f=clamp((dist(q,MID)-150)/300,0,.9)*(TOYS.includes(n.pic)||n.pic==='snack'||n.pic==='drink'?clamp(1.9-dist(from,to)/520,.12,1):.12);return{x:q.x+(mid.x-q.x)*f,y:q.y+(mid.y-q.y)*f}},c=pull(from),d=pull(to);
+ const p=s.pieces[k],from=p.on===false?m.den:p,to=n.to,mid={x:MID.x+(m.den.x-MID.x)*.1,y:MID.y+(m.den.y-MID.y)*.1},pull=q=>{const f=clamp((dist(q,MID)-150)/300,0,.9)*(TOYS.includes(n.pic)||n.pic==='snack'||n.pic==='drink'?clamp(2.05-dist(from,to)/520,.12,1):.12);return{x:q.x+(mid.x-q.x)*f,y:q.y+(mid.y-q.y)*f}},c=pull(from),d=pull(to);
  if(dist(from,to)<(n.pic==='bed'?HOME_R:95))return{...n,pts:[],len:0};
  const pts=[];let len=0,q=from;for(let i=0;i<=70;i++){const t=i/70,u=1-t,w=[u*u*u,3*u*u*t,3*u*t*t,t*t*t],o={x:from.x*w[0]+c.x*w[1]+d.x*w[2]+to.x*w[3],y:from.y*w[0]+c.y*w[1]+d.y*w[2]+to.y*w[3]};len+=dist(o,q);o.d=len;pts.push(o);q=o}
  return{...n,pts,len,at(v){const i=Math.max(1,pts.findIndex(o=>o.d>=v)),a=pts[i-1],b=pts[i],f=(v-a.d)/(b.d-a.d||1);return{x:a.x+(b.x-a.x)*f,y:a.y+(b.y-a.y)*f}}}}
