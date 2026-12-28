@@ -284,9 +284,11 @@ function stroke(x,y,far,own){if(far<3)return;let b=null,bd=90;for(const a of S.a
  if(!b)return;if(b.st==='dream')return soothe(b,Math.min(far,90)/100);const was=b.tuck*5|0;b.tuck+=Math.min(far,90)/TUCK;if((b.tuck*5|0)>was)note(330+110*(b.tuck*5|0),0,.12,.08);if(b.tuck>=1)asleep(b)}
 const abedAt=c=>S.animals.find(a=>(a.st==='tuck'||a.st==='sleep'||a.st==='dream')&&dist(a,c)<60);
 // helping: which animal a finished player should look after next. Not one another helper has, nor the one its owner is on, unless they've been stuck a while
+// has just picked this toy up, so will be out of the way in a moment
+const leaving=(o,t)=>S.me[o]?.carry===t&&clock-(S.me[o].got||-9)<2.5;
 // somebody's piece is standing on the thing a small child needs: it moves out from under it, toward the child
 function aside(k,n){if(!n||level(k)>1||!(TOYS.includes(n.pic)||n.pic==='snack'||n.pic==='drink'))return n;const p=S.pieces[k];
- for(const o in S.pieces){const c=S.pieces[o];if(o===k||!c.on||dist(c,n.to)>=125||S.me[o]?.carry===n.pic)continue;if(n.pic==='drink')return{...n,to:{x:n.to.x,y:clamp(c.y+(p.y<c.y?-165:165),200,900)}};const l=dist(p,c)||1,r=Math.min(165,l);return{...n,to:{x:c.x+(p.x-c.x)/l*r,y:c.y+(p.y-c.y)/l*r}}}return n}
+ for(const o in S.pieces){const c=S.pieces[o];if(o===k||!c.on||dist(c,n.to)>=125||leaving(o,n.pic)&&dist(p,n.to)>230)continue;if(n.pic==='drink')return{...n,to:{x:n.to.x,y:clamp(c.y+(p.y<c.y?-165:165),200,900)}};const l=dist(p,c)||1,r=Math.min(165,l);return{...n,to:{x:c.x+(p.x-c.x)/l*r,y:c.y+(p.y-c.y)/l*r}}}return n}
 function helpWith(k){if(level(k)===1)return;const s=S,left=q=>s.animals.filter(a=>a.o===q&&a.st!=='sleep').length;
  return s.animals.filter(a=>a.o!==k&&a.st!=='sleep'&&a.st!=='enter'&&!a.help&&(s.me[a.o].stuck>(level(a.o)===1?STUCK*2:STUCK)||a.st!=='follow'&&s.me[a.o].on!==a)).sort((a,b)=>(a.st==='later')-(b.st==='later')||left(b.o)-left(a.o)||dist(a,s.pieces[k])-dist(b,s.pieces[k]))[0]}
 function release(k){const m=S.me[k],a=m.help;if(a){a.help=null;if(a.by===k)a.by=null}m.help=null;m.carry=null}
@@ -302,7 +304,7 @@ function lead(k,dt){const s=S,m=s.me[k],p=s.pieces[k],mine=s.animals.filter(a=>a
  if(!(m.rest>0)&&mine.filter(a=>a.st==='roam'||a.st==='follow').length<lev(k,'out')&&mine.filter(a=>!['later','sleep','dream'].includes(a.st)).length<lev(k,'busy')){const a=mine.find(a=>a.st==='later');if(a){arrive(a);puff(a.x,a.y,'spark',8);note(620,0,.2)}}
  const home=p.on&&dist(p,H?s.me[H.o].den:m.den)<HOME_R,t=p.on&&SHELF.find(t=>dist(t,p)<TOY_R||level(k)===1&&m.aim?.pic===t.t&&dist(m.aim.to,p)<TOY_R),up=(H?[H]:mine).filter(a=>a.st==='pen');
  if(level(k)===1&&m.carry&&!up.some(a=>a.toy===m.carry))m.carry=null;
- m.pick=t&&m.carry!==t.t&&(level(k)>1||up.some(a=>a.toy===t.t))&&!up.some(a=>a.toy===m.carry)?(m.at===t.t?m.pick:0)+dt/PICK:0;m.at=t&&t.t;if(m.pick>=1){m.carry=t.t;m.pick=0;tune([523,659],.07,.15);puff(t.x,t.y,'spark',5)}   // pause on a toy to take it; one that's wanted at home stays put when you pass another
+ m.pick=t&&m.carry!==t.t&&(level(k)>1||up.some(a=>a.toy===t.t))&&!up.some(a=>a.toy===m.carry)?(m.at===t.t?m.pick:0)+dt/PICK:0;m.at=t&&t.t;if(m.pick>=1){m.carry=t.t;m.got=clock;m.pick=0;tune([523,659],.07,.15);puff(t.x,t.y,'spark',5)}   // pause on a toy to take it; one that's wanted at home stays put when you pass another
  if(home&&!m.home)up.forEach(a=>a.see=Math.max(a.see,lev(k,'show')));   // coming home shows the toys again
  if(home&&m.carry){const a=up.find(a=>a.toy===m.carry);
   if(a){m.carry=null;a.toys.shift();puff(a.x,a.y-40,'heart',9);
@@ -516,7 +518,7 @@ const room=(k,o,r=175)=>{let v=1;for(const q in S.pieces)if(q!==k&&S.pieces[q].o
 function dots(k,t){if(t.pic==='hand')return;const col=look(k).col;for(let v=96+(calm?0:clock*45%36);v<t.len-(t.pic==='bed'?110:60);v+=36){const o=t.at(v),z=(level(k)===1?1:.62)*(level(k)===1&&v<260?1:room(k,o));if(z<.1)continue;ell(o.x,o.y,12*z,12*z,'#fff6df');ell(o.x,o.y,8.5*z,8.5*z,col)}}
 // the next thing itself, big and moving: the toy hops, the water drips, the bed waits with a picture of who sleeps there
 function beacon(k,t){const L=look(k),q=t.pic,strong=level(k)===1,w=calm?.5:clock*.9%1,b=calm?0:Math.abs(Math.sin(clock*4.5)),r0=SEATS[k].r,p=S.pieces[k];let{x,y}=t.to;
- if(strong&&TOYS.includes(q)&&Object.keys(S.me).some(o=>o!==k&&level(o)===1&&S.me[o].carry===q&&S.pieces[o].on!==false&&dist(S.pieces[o],t.to)<200))return;   // they're just leaving with theirs
+ if(strong&&TOYS.includes(q)&&Object.keys(S.me).some(o=>o!==k&&level(o)===1&&leaving(o,q)&&dist(p,t.to)>230&&S.pieces[o].on!==false&&dist(S.pieces[o],t.to)<200))return;   // they're just leaving with theirs
  if(strong&&dist(p,t.to)>420&&Object.keys(S.me).some(o=>o!==k&&level(o)===1&&S.pieces[o].on!==false&&dist(S.pieces[o],t.to)<360&&S.me[o].aim&&S.me[o].aim.pic!==q)){g.save();g.globalAlpha=.4;g.translate(x*.4,y*.4);g.scale(.6,.6);if(TOYS.includes(q))toy(q,x,y);else if(q==='drink'||q==='snack')treatIcon(q,x,y,1.4);g.restore();return}
  const ring=(r)=>{if(!strong&&room(k,t.to,130)<.5)return;g.strokeStyle=L.col;for(const o of[w,(w+.5)%1]){g.globalAlpha=(1-o)*.9;g.lineWidth=10;g.beginPath();g.arc(x,y,r+o*46,0,T);g.stroke()}g.globalAlpha=1};
  const turned=(x,y,z,f)=>{g.save();g.translate(x,y);g.rotate(r0*Math.PI/180);g.translate(0,-b*20);g.scale(z,z);f();g.restore()};
