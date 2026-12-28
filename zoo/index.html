@@ -138,14 +138,16 @@ function fresh(){
   if(pals.length)animals[animals.length-1].sp=shuffle(pals)[0]}
  const S={phase:'play',t:0,owl:null,acts:[...ACTS],cloud:null,bits:[],berries:[],stars:[],flies:[],naps:0,me,animals,pieces,
   bridges:[{y:440,p:0,want:0},{y:730,p:0,want:0}],ele:null,hush:0};
- const small=Object.keys(me).some(k=>level(k)===1);for(const k in me)if(small&&level(k)>1)me[k].rest=4.5;else animals.filter(a=>a.o===k).slice(0,lev(k,'out')).forEach(arrive);return S}
+ const small=Object.keys(me).some(k=>level(k)===1);for(const k in me)if(small&&level(k)>1)me[k].rest=4.5;else animals.filter(a=>a.o===k).slice(0,lev(k,'out')).forEach(a=>arrive(a,true));return S}
 // toys: what it wants, in order. Level 1 only asks for the two toys nearest that player.
 function animal(k,slot,right){const T=SEATS[k],close=[...SHELF].sort((a,b)=>dist(a,T)-dist(b,T)).slice(0,2).map(t=>t.t),toys=shuffle(level(k)===1?close:TOYS).slice(0,Math.random()<lev(k,'more')?2:1);
  return{o:k,k:KEYS.indexOf(k),sp:T.sp,toy:toys[0],toys,slot,right,x:0,y:0,st:'later',fed:false,wx:0,wy:0,wt:0,hop:rnd(0,6),face:1,see:0,wait:0,later:null,want:[],wantT:0,bolt:0}}
 const FIRST={left:[590,530],bottomLeft:[760,700],top:[765,405],right:[1330,530],bottomRight:[1160,700]};
 // where level 1 players are looking: nobody else's animals should stand there
 const calmSpots=a=>Object.keys(SEATS).filter(k=>seats[k]&&k!==a.o&&level(k)===1).flatMap(k=>{const p=S?.pieces?.[k],n=S?.me?.[k]?.aim;return[loc(k,0,-190),p||loc(k,0,-190),n?n.to:{x:FIRST[k][0],y:FIRST[k][1]}]});
-function arrive(a){a.st='roam';a.out=.8;a.x=a.right?rnd(1110,BOX.x1-60):rnd(BOX.x0+80,810);a.y=rnd(BOX.y0+30,BOX.y1-30);a.wt=a.wx=0;if(level(a.o)===1&&!a.slot)[a.x,a.y]=FIRST[a.o];else{let best=-1e9;const me=level(a.o)===1&&S?.pieces?.[a.o],R=me?side(me.x)<0?SEATS[a.o].x>960:me.x>960:a.right;for(let i=0;i<14;i++){const q={x:R?rnd(1110,BOX.x1-60):rnd(BOX.x0+80,810),y:rnd(BOX.y0+30,BOX.y1-30)},d=Math.min(400,...calmSpots(a).map(c=>dist(c,q)))-(me?Math.abs(dist(q,me)-330)*2:0);if(d>best){best=d;a.x=q.x;a.y=q.y}}}const b=bed(a);a.ox=b.x;a.oy=b.y}
+function arrive(a,first){a.st='roam';a.out=.8;a.x=a.right?rnd(1110,BOX.x1-60):rnd(BOX.x0+80,810);a.y=rnd(BOX.y0+30,BOX.y1-30);a.wt=a.wx=0;if(level(a.o)===1&&!a.slot)[a.x,a.y]=FIRST[a.o];else{let best=-1e9;const me=level(a.o)===1&&S?.pieces?.[a.o],R=me?side(me.x)<0?SEATS[a.o].x>960:me.x>960:a.right;for(let i=0;i<14;i++){const q={x:R?rnd(1110,BOX.x1-60):rnd(BOX.x0+80,810),y:rnd(BOX.y0+30,BOX.y1-30)},d=Math.min(400,...calmSpots(a).map(c=>dist(c,q)))-(me?Math.abs(dist(q,me)-330)*2:0);if(d>best){best=d;a.x=q.x;a.y=q.y}}}
+ // the first ones hop out of their beds; once anybody is home or asleep, the next one pops up out of the grass, so it can't look like the sleeper got up again
+ a.tuft=!first;const b=a.tuft?a:bed(a);if(a.tuft)a.out=1.1;a.ox=b.x;a.oy=b.y}
 
 // ---------- input: a contact = {id,x,y}; Board's fingers arrive the same way, and its pieces set S.pieces directly ----------
 const contacts=new Map(),mapped=k=>real.on&&mem.map[k]!=null;
@@ -274,7 +276,7 @@ function startCloud(){const n=hands*2;letGo();S.cloud={t:0,puffs:[...Object.keys
 function rub(c,far){for(const p of S.cloud.puffs)if(p.r&&dist(p,c)<p.r+30){p.r-=Math.min(far,80)*.08;if(Math.random()<.15)puff(c.x,c.y,'spark',1);if(p.r<62){p.r=0;puff(p.x,p.y,'spark',10);tune([523,784],.07,.2)}return}}
 
 // what one player's piece does: feed and gather their animals, pick up toys, tuck in
-function asleep(a){const m=S.me[a.o];if(m.dreams>0&&!a.dreamt){m.dreams--;a.dreamT=rnd(7,15)}a.st='sleep';a.tuck=1;a.yawn=1.6;m.rest=level(a.o)===1?1.2:0;m.last=a;tune([784,659,523,392],.16,.5);note(98,.8,.7,.12,'triangle');puff(a.x,a.y-40,'heart',9)}
+function asleep(a){const m=S.me[a.o];if(m.dreams>0&&!a.dreamt){m.dreams--;a.dreamT=rnd(7,15)}a.st='sleep';a.tuck=1;a.yawn=1.6;m.rest=level(a.o)===1?2:0;m.last=a;tune([784,659,523,392],.16,.5);note(98,.8,.7,.12,'triangle');puff(a.x,a.y-40,'heart',9)}
 // a bad dream: three pats, a rub, or its owner's piece close by, and it's asleep again
 const awake=()=>S.animals.filter(a=>a.st!=='sleep').length;
 function dream(a){a.st='dream';a.dreamt=true;a.pats=0;a.bedT=0;a.shake=.8;tune([392,370,349],.16,.3,'triangle');if(S.hush<=0){S.hush=4;say('dream',a.o)}}
@@ -301,7 +303,7 @@ function need(k){const s=S,m=s.me[k],p=s.pieces[k],own=s.animals.filter(a=>a.o==
  a=pen.find(a=>a===m.on)||pen[0];if(a)return{a,to:SHELF.find(h=>h.t===a.toy),pic:a.toy};
  a=near(is('roam'));return a?{a,to:a,pic:a.sp}:null}
 function lead(k,dt){const s=S,m=s.me[k],p=s.pieces[k],mine=s.animals.filter(a=>a.o===k),H=m.help,mark=()=>mine.map(a=>a.st+a.want.length+(a.tuck*4|0)).join()+m.carry,was=mark();p.on=!real.on||!!real.here[k];m.rest-=dt;
- if(!(m.rest>0)&&mine.filter(a=>a.st==='roam'||a.st==='follow').length<lev(k,'out')&&mine.filter(a=>!['later','sleep','dream'].includes(a.st)).length<lev(k,'busy')){const a=mine.find(a=>a.st==='later');if(a){arrive(a);puff(a.x,a.y,'spark',8);note(620,0,.2)}}
+ if(!(m.rest>0)&&mine.filter(a=>a.st==='roam'||a.st==='follow').length<lev(k,'out')&&mine.filter(a=>!['later','sleep','dream'].includes(a.st)).length<lev(k,'busy')){const a=mine.find(a=>a.st==='later');if(a){arrive(a,!mine.some(q=>['enter','pen','tuck','sleep','dream'].includes(q.st)));puff(a.x,a.y,'spark',8);note(620,0,.2)}}
  const home=p.on&&dist(p,H?s.me[H.o].den:m.den)<HOME_R,t=p.on&&SHELF.find(t=>dist(t,p)<TOY_R||level(k)===1&&m.aim?.pic===t.t&&dist(m.aim.to,p)<TOY_R),up=(H?[H]:mine).filter(a=>a.st==='pen');
  if(level(k)===1&&m.carry&&!up.some(a=>a.toy===m.carry))m.carry=null;
  m.pick=t&&m.carry!==t.t&&(level(k)>1||up.some(a=>a.toy===t.t))&&!up.some(a=>a.toy===m.carry)?(m.at===t.t?m.pick:0)+dt/PICK:0;m.at=t&&t.t;if(m.pick>=1){m.carry=t.t;m.got=clock;m.pick=0;tune([523,659],.07,.15);puff(t.x,t.y,'spark',5)}   // pause on a toy to take it; one that's wanted at home stays put when you pass another
@@ -316,7 +318,7 @@ function lead(k,dt){const s=S,m=s.me[k],p=s.pieces[k],mine=s.animals.filter(a=>a
   const left=q=>s.animals.filter(a=>a.o===q&&a.st!=='sleep').length,n=left(k),idle=q=>s.animals.filter(a=>a.o===q&&!a.help&&(a.st==='later'||a.st==='roam'&&!a.fed)),others=Object.keys(s.me).filter(q=>q!==k);
   const from=n<2&&others.filter(q=>left(q)>=n+2&&s.animals.filter(a=>a.o===q).length>KEEP&&idle(q).length).sort((p,q)=>left(q)-left(p))[0];
   if(from){const a=animal(k,[0,1,2,3,4,5].find(i=>!mine.some(q=>q.slot===i)),SEATS[k].x>960);arrive(a);
-   {const l=idle(from),w=l.sort((p,q)=>q.slot-p.slot)[0];Object.assign(a,{sp:w.sp,later:level(k)===1?w.later?.slice(0,1):w.later,legs:w.legs});if(w.st==='roam')Object.assign(a,{x:w.x,y:w.y});
+   {const l=idle(from),w=l.sort((p,q)=>q.slot-p.slot)[0];Object.assign(a,{sp:w.sp,later:level(k)===1?w.later?.slice(0,1):w.later,legs:w.legs});if(w.st==='roam')Object.assign(a,{x:w.x,y:w.y,ox:w.x,oy:w.y});
     s.animals.splice(s.animals.indexOf(w),1)}
    s.animals.push(a);mine.push(a);puff(a.x,a.y,'spark',12);tune([784,659,784],.1,.2);if(s.hush<=0){s.hush=3;say('visitor',k)}done=false}}
  if(H&&(!done||H.st==='sleep'||!s.animals.includes(H)))release(k);
@@ -364,11 +366,12 @@ function track(dt){if(!rec||S.phase==='lobby')return;const w=rec.w,s=S,last=rec.
 addEventListener('error',e=>{if(rec)rec.errors.push(String(e.message).slice(0,200))});
 
 // one lamp follows each piece, one shines on the next thing for its player (always at level 1; for the others once their trail shows)
+const NEXT_IN=-1.4;   // the sleeper stays big and in view until the next one is out
 const hop=a=>{const f=clamp(1-(a.out-.1)/.7,0,1),e=f*f*(3-2*f);return{x:a.ox+(a.x-a.ox)*e,y:a.oy+(a.y-a.oy)*e}};
 function lamps(dt){const s=S;s.lamp??={};if(s.phase!=='play')return;for(const k in s.me){const m=s.me[k],p=s.pieces[k],n=m.aim,free=m.done&&!m.help,on=free||n&&(level(k)===1||m.help||trail(k)),to=free?loc(k,0,-265):on?n.a.out>0&&n.a.st==='roam'?hop(n.a):n.to:null,L=s.lamp[k]??={x:p.x,y:p.y,r:0};
   const r=!on?0:free?290:n.pic==='bed'?250:n.pic==='hand'?150:TOYS.includes(n.pic)||n.pic==='snack'?185:165,f=Math.min(1,dt*(n?.a.out>0?14:5));
   if(on){if(L.r<20){L.x=to.x;L.y=to.y}L.x+=(to.x-L.x)*f;L.y+=(to.y-L.y)*f}L.r+=(r-L.r)*f;
-  for(const a of s.animals)if(a.o===k){const w=level(k)===1&&(on&&n?.a===a||m.rest>0&&m.last===a)?1:0;a.big=(a.big||0)+(w-(a.big||0))*f}}}
+  for(const a of s.animals)if(a.o===k){const w=level(k)===1&&(on&&n?.a===a||m.rest>NEXT_IN&&m.last===a)?1:0;a.big=(a.big||0)+(w-(a.big||0))*f}}}
 function step(dt){rules(dt);lamps(dt);track(dt)}
 function rules(dt){
  clock+=dt;const s=S;
@@ -450,8 +453,10 @@ function toy(t,x,y,s=1){g.save();g.translate(x,y);g.scale(s,s);
  if(t==='blanket'){rr(-36,-28,72,58,9,'#6fc7a4');rr(-36,-28,72,16,8,'#fff6df');for(const i of[-20,0,20])rr(i-4,-10,8,40,3,'#4da584')}
  g.restore()}
 // turned to face its owner, a bit bigger when it's the next thing to look at
-function creature(a){g.save();if(S.me&&S.phase!=='card'){let x=a.x,y=a.y;if(a.out>0&&a.st==='roam'){const f=clamp(1-(a.out-.1)/.7,0,1),e=f*f*(3-2*f);x=a.ox+(a.x-a.ox)*e;y=a.oy+(a.y-a.oy)*e;const q=1+Math.sin(e*Math.PI)*.45;g.translate(x,y);g.scale(q,q);g.translate(-a.x,-a.y)}
-  g.translate(a.x,a.y);g.rotate(SEATS[a.o].r*Math.PI/180);const z=1+(['tuck','dream','pen','sleep'].includes(a.st)?.42:.22)*(a.big||0);g.scale(z,z);g.translate(-a.x,-a.y)}critter(a);g.restore()}
+function creature(a){g.save();if(S.me&&S.phase!=='card'){let x=a.x,y=a.y;if(a.out>0&&a.st==='roam'){const f=clamp(1-(a.out-.1)/.7,0,1),e=f*f*(3-2*f);x=a.ox+(a.x-a.ox)*e;y=a.oy+(a.y-a.oy)*e;const q=a.tuft?.15+.85*e+Math.sin(e*Math.PI)*.3:1+Math.sin(e*Math.PI)*.45;g.translate(x,y);g.scale(q,q);g.translate(-a.x,-a.y)}
+  g.translate(a.x,a.y);g.rotate(SEATS[a.o].r*Math.PI/180);const z=1+(['tuck','dream','pen','sleep'].includes(a.st)?.42:.22)*(a.big||0);g.scale(z,z);g.translate(-a.x,-a.y)}critter(a);g.restore();if(a.tuft&&a.out>0&&a.st==='roam'&&S.phase!=='card')tuft(a)}
+// the clump of grass an animal pops out of: it shakes first, then sinks away
+function tuft(a){const u=clamp(a.out/.35,0,1);g.save();g.translate(a.x,a.y);g.rotate(SEATS[a.o].r*Math.PI/180);g.translate(0,52);g.scale(1,u);for(let i=0;i<9;i++){const x=(i-4)*15,h=62-Math.abs(i-4)*7,w=calm?0:Math.sin(clock*22+i)*9;g.fillStyle=i%2?'#6fc78a':'#4da574';g.beginPath();g.moveTo(x-10,0);g.quadraticCurveTo(x-4,-h*.6,x+(i-4)*5+w,-h);g.quadraticCurveTo(x+7,-h*.5,x+10,0);g.fill()}g.restore()}
 function critter(a){const k={...look(a.o),...SPECIES[a.sp],n:a.sp},z=a.st==='sleep',wet=false,abed=S.me&&['pen','tuck','sleep','dream'].includes(a.st)&&S.phase!=='card';if(a.st==='later')return;g.save();if(abed){g.translate(a.x,a.y);g.scale(.74,.74);g.translate(-a.x,-a.y)}
  let y=a.y;const mv=!calm&&!z&&!abed;if(mv)y-=Math.abs(Math.sin(a.hop))*(9+12*(a.big||0));if(a.shake>0)g.translate(Math.sin(clock*40)*6,0);
  ell(a.x,a.y+44,42,12,'#0a2a2a55');if(S.me&&!abed&&!a.party){g.strokeStyle=k.col;g.lineWidth=7;g.beginPath();g.ellipse(a.x,a.y+44,48,17,0,0,T);g.stroke()}g.translate(a.x,y);if(wet){g.beginPath();g.rect(-80,-120,160,140);g.clip();g.translate(0,12+Math.sin(clock*8)*5)}
@@ -618,7 +623,7 @@ function night(){const s=S,d=shade.getContext('2d');d.globalCompositeOperation='
  for(const k in s.me){const p=s.pieces[k],L=s.lamp?.[k],n=s.me[k].aim;const rest=level(k)===1&&s.me[k].home&&!['hand','bed'].includes(n?.pic);if(p.on!==false)hole(p.x,p.y,level(k)===1?170:125,rest?.35:level(k)===1?.85:.5);if(L&&L.r>8){if(n?.pic==='bed'&&n.to===s.me[n.a.o].den)for(const u of[-150,0,150]){const c=loc(n.a.o,u);hole(c.x,c.y,L.r*.85)}hole(L.x,L.y,L.r)}}
  g.drawImage(shade,0,0,W,H)}
 // just asleep at level 1: seen beside the piece that would hide it
-function shown(a){const m=S.me[a.o],p=S.pieces[a.o];if(level(a.o)>1||!(m.rest>0)||m.last!==a||a.st!=='sleep'||p.on===false)return a;const q=SEATS[a.o].r*Math.PI/180,C=Math.cos(q),N=Math.sin(q),pu=(p.x-a.x)*C+(p.y-a.y)*N,v=-(p.x-a.x)*N+(p.y-a.y)*C;if(Math.hypot(pu,v)>125)return a;
+function shown(a){const m=S.me[a.o],p=S.pieces[a.o];if(level(a.o)>1||!(m.rest>NEXT_IN)||m.last!==a||a.st!=='sleep'||p.on===false)return a;const q=SEATS[a.o].r*Math.PI/180,C=Math.cos(q),N=Math.sin(q),pu=(p.x-a.x)*C+(p.y-a.y)*N,v=-(p.x-a.x)*N+(p.y-a.y)*C;if(Math.hypot(pu,v)>125)return a;
  const c=SEATS[a.o],mid=(p.x-c.x)*C+(p.y-c.y)*N,d=mid>0?-1:1,u=pu+d*140;return{...a,x:a.x+C*u,y:a.y+N*u}}
 // in the light: what its player is busy with
 const lit=a=>{const m=S.me[a.o],p=S.pieces[a.o];if(level(a.o)>1&&!a.help&&(a.st==='follow'||a.st==='roam')&&!(a.out>0)&&Object.keys(S.me).some(k=>k!==a.o&&level(k)===1&&!S.me[k].done&&S.pieces[k].on!==false&&(dist(S.pieces[k],a)<320||S.me[k].aim&&S.me[k].aim.pic!=='hand'&&dist(S.me[k].aim.to,a)<260)))return false;return a.out>0||a.big>.05||m.aim?.a===a&&level(a.o)===1||['follow','enter','tuck','dream'].includes(a.st)||a.eat>0||a.help||level(a.o)>1&&(a.st==='pen'&&dist(p,m.den)<300||a.st==='roam'&&p.on!==false&&dist(a,p)<230)};
