@@ -38,7 +38,7 @@ export default async function cap(loop,{star='bottomLeft',seed=7,max=260,only=nu
   {const m=S.me[star],q=zoo.need(star),A=S.animals.filter(a=>a.o===star);if(q){const a=q.a,help=!!m.help,s=(help?'help ':'')+a.st+(m.carry?'+carry':'')+(a.want.length?'+want '+q.pic:'')+(['pen'].includes(a.st)&&!m.carry?' wants toy':'')+(q.pic==='bed'?' to bed':'');
    if(!seen[s]&&!(a.eat>0)&&!(a.out>0)&&!(m.rest>0)){seen[s]=1;await moment(s,{to:pt(q),act:({hand:'rub/pat the animal',bed:'bring it to own bed',drink:'lead animal to river',snack:'lead animal to tree'})[q.pic]||(a.st==='roam'?'move piece to animal':'move piece to toy on shelf'),piece:starPos()})}}
    else if(m.done&&!seen.done){seen.done=1;await moment('star is finished, nobody to help',{act:'catch fireflies'})}
-   if(A.some(a=>a.st==='sleep')&&!seen.slept){seen.slept=1;await moment('first animal asleep',{to:pt(zoo.need(star)),act:'start next animal',piece:starPos()},[.2,1.2])}}
+   if(A.some(a=>a.st==='sleep')&&!seen.slept){seen.slept=1;await moment('first animal asleep',{to:pt(zoo.need(star)),act:'see it sleep, then go to the next animal',piece:starPos()},[.3,1,1.2])}}
   for(const k of seats){const b=st[k],p=S.pieces[k];if(!p)continue;if(!b.held){D(b.id,p.x,p.y);b.held=p.by===b.id}const q=zoo.need(k),t=q?(q.pic==='hand'?{x:q.to.x+((secs*2.4|0)%2?48:-48),y:q.to.y}:q.to):S.me[k].done?S.flies[0]:null;
    if(t){const d=Math.hypot(t.x-p.x,t.y-p.y)||1,f=Math.min(1,spd[k]*DT/d);M(b.id,p.x+(t.x-p.x)*f,p.y+(t.y-p.y)*f)}}
   zoo.step(DT)}

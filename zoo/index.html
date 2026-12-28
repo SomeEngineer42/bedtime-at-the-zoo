@@ -145,7 +145,7 @@ function animal(k,slot,right){const T=SEATS[k],close=[...SHELF].sort((a,b)=>dist
 const FIRST={left:[590,530],bottomLeft:[760,700],top:[765,405],right:[1330,530],bottomRight:[1160,700]};
 // where level 1 players are looking: nobody else's animals should stand there
 const calmSpots=a=>Object.keys(SEATS).filter(k=>seats[k]&&k!==a.o&&level(k)===1).flatMap(k=>{const p=S?.pieces?.[k],n=S?.me?.[k]?.aim;return[p||loc(k,0,-190),n?n.to:{x:FIRST[k][0],y:FIRST[k][1]}]});
-function arrive(a){a.st='roam';a.out=1.1;a.x=a.right?rnd(1110,BOX.x1-60):rnd(BOX.x0+80,810);a.y=rnd(BOX.y0+30,BOX.y1-30);a.wt=a.wx=0;if(level(a.o)===1&&!a.slot)[a.x,a.y]=FIRST[a.o];else{let best=-1e9;const me=level(a.o)===1&&S?.pieces?.[a.o],R=me?side(me.x)<0?SEATS[a.o].x>960:me.x>960:a.right;for(let i=0;i<14;i++){const q={x:R?rnd(1110,BOX.x1-60):rnd(BOX.x0+80,810),y:rnd(BOX.y0+30,BOX.y1-30)},d=Math.min(400,...calmSpots(a).map(c=>dist(c,q)))-(me?Math.abs(dist(q,me)-330)*2:0);if(d>best){best=d;a.x=q.x;a.y=q.y}}}const b=bed(a);a.ox=b.x;a.oy=b.y}
+function arrive(a){a.st='roam';a.out=.8;a.x=a.right?rnd(1110,BOX.x1-60):rnd(BOX.x0+80,810);a.y=rnd(BOX.y0+30,BOX.y1-30);a.wt=a.wx=0;if(level(a.o)===1&&!a.slot)[a.x,a.y]=FIRST[a.o];else{let best=-1e9;const me=level(a.o)===1&&S?.pieces?.[a.o],R=me?side(me.x)<0?SEATS[a.o].x>960:me.x>960:a.right;for(let i=0;i<14;i++){const q={x:R?rnd(1110,BOX.x1-60):rnd(BOX.x0+80,810),y:rnd(BOX.y0+30,BOX.y1-30)},d=Math.min(400,...calmSpots(a).map(c=>dist(c,q)))-(me?Math.abs(dist(q,me)-330)*2:0);if(d>best){best=d;a.x=q.x;a.y=q.y}}}const b=bed(a);a.ox=b.x;a.oy=b.y}
 
 // ---------- input: a contact = {id,x,y}; Board's fingers arrive the same way, and its pieces set S.pieces directly ----------
 const contacts=new Map(),mapped=k=>real.on&&mem.map[k]!=null;
@@ -256,8 +256,9 @@ function walk(a,tx,ty,sp,dt){ // returns distance still to go; asks for a bridge
 // where an animal can get what it wants, on its own side of the river: the nearest of the things still on its list
 const treat=(a,w)=>{const s=a.x>960?1:0;return w==='drink'?{x:s?RR+30:RL-30,y:a.y}:TREES[s]};
 const goal=a=>a.want.map(w=>treat(a,w)).sort((p,q)=>dist(p,a)-dist(q,a))[0];
-function stray(a,L){a.want=a.later;a.later=null;a.wantT=0;a.see=Math.max(2.5,lev(a.o,'show'));a.st='roam';a.bolt=1.3;const r=Math.atan2(a.y-L.y,a.x-L.x)+rnd(-.5,.5),s=side(a.x);
- const far=level(a.o)===1?230:340;a.wx=clamp(a.x+Math.cos(r)*far,s?1090:BOX.x0,s?BOX.x1:830);a.wy=clamp(a.y+Math.sin(r)*far,BOX.y0,BOX.y1);a.wt=3;tune([523,415,494],.12,.2,'triangle');
+function stray(a,L){a.want=a.later;a.later=null;a.wantT=0;a.see=Math.max(2.5,lev(a.o,'show'));a.st='roam';a.bolt=1.3;const s=side(a.x),far=level(a.o)===1?230:340;
+ // of a few ways to run, the one that ends furthest from the other small children's animals and everybody's pieces
+ let best=-1;for(let i=0;i<8;i++){const r=Math.atan2(a.y-L.y,a.x-L.x)+rnd(-.5,.5)*(i<3?1:3),q={x:clamp(a.x+Math.cos(r)*far,s?1090:BOX.x0,s?BOX.x1:830),y:clamp(a.y+Math.sin(r)*far,BOX.y0,BOX.y1)},d=Math.min(330,...S.animals.filter(b=>b!==a&&b.o!==a.o&&level(b.o)===1&&(b.st==='roam'||b.st==='follow')).map(b=>dist(b,q)),...Object.keys(S.pieces).filter(k=>S.pieces[k].on!==false).map(k=>dist(S.pieces[k],q)));if(d>best+1){best=d;a.wx=q.x;a.wy=q.y}}a.wt=3;tune([523,415,494],.12,.2,'triangle');
  if(S.hush<=0){S.hush=4;say('want-'+(a.want.length>1?'both':a.want[0]),a.o)}}
 // gives it whatever is in reach of the animal, or of the piece it walks beside (with several in tow, one is always on the far side)
 function served(a){a.self=a.wantT>WANT_SELF;const L=S.pieces[a.by||a.o],by=a.st==='follow'&&L.on&&dist(a,L)<NEAR,wet=(p,r)=>p.x>RL-r&&p.x<RR+r,w=a.want.find(w=>w==='drink'?wet(a,75)||by&&wet(L,90):TREES.some(t=>dist(t,a)<165||by&&dist(t,L)<130)||by&&S.me[a.by||a.o].aim?.pic==='snack'&&dist(S.me[a.by||a.o].aim.to,L)<110);if(!w)return false;
@@ -273,7 +274,7 @@ function startCloud(){const n=hands*2;letGo();S.cloud={t:0,puffs:[...Object.keys
 function rub(c,far){for(const p of S.cloud.puffs)if(p.r&&dist(p,c)<p.r+30){p.r-=Math.min(far,80)*.08;if(Math.random()<.15)puff(c.x,c.y,'spark',1);if(p.r<62){p.r=0;puff(p.x,p.y,'spark',10);tune([523,784],.07,.2)}return}}
 
 // what one player's piece does: feed and gather their animals, pick up toys, tuck in
-function asleep(a){const m=S.me[a.o];if(m.dreams>0&&!a.dreamt){m.dreams--;a.dreamT=rnd(7,15)}a.st='sleep';a.tuck=1;a.yawn=1.6;m.rest=level(a.o)===1?1.6:0;m.last=a;tune([784,659,523,392],.16,.5);note(98,.8,.7,.12,'triangle');puff(a.x,a.y-40,'heart',9)}
+function asleep(a){const m=S.me[a.o];if(m.dreams>0&&!a.dreamt){m.dreams--;a.dreamT=rnd(7,15)}a.st='sleep';a.tuck=1;a.yawn=1.6;m.rest=level(a.o)===1?1.2:0;m.last=a;tune([784,659,523,392],.16,.5);note(98,.8,.7,.12,'triangle');puff(a.x,a.y-40,'heart',9)}
 // a bad dream: three pats, a rub, or its owner's piece close by, and it's asleep again
 const awake=()=>S.animals.filter(a=>a.st!=='sleep').length;
 function dream(a){a.st='dream';a.dreamt=true;a.pats=0;a.bedT=0;a.shake=.8;tune([392,370,349],.16,.3,'triangle');if(S.hush<=0){S.hush=4;say('dream',a.o)}}
@@ -285,7 +286,7 @@ const abedAt=c=>S.animals.find(a=>(a.st==='tuck'||a.st==='sleep'||a.st==='dream'
 // helping: which animal a finished player should look after next. Not one another helper has, nor the one its owner is on, unless they've been stuck a while
 // somebody's piece is standing on the thing a small child needs: it moves out from under it, toward the child
 function aside(k,n){if(!n||level(k)>1||!(TOYS.includes(n.pic)||n.pic==='snack'||n.pic==='drink'))return n;const p=S.pieces[k];
- for(const o in S.pieces){const c=S.pieces[o];if(o===k||!c.on||dist(c,n.to)>=125)continue;if(n.pic==='drink')return{...n,to:{x:n.to.x,y:clamp(c.y+(p.y<c.y?-165:165),200,900)}};const l=dist(p,c)||1,r=Math.min(165,l);return{...n,to:{x:c.x+(p.x-c.x)/l*r,y:c.y+(p.y-c.y)/l*r}}}return n}
+ for(const o in S.pieces){const c=S.pieces[o];if(o===k||!c.on||dist(c,n.to)>=125||S.me[o]?.carry===n.pic)continue;if(n.pic==='drink')return{...n,to:{x:n.to.x,y:clamp(c.y+(p.y<c.y?-165:165),200,900)}};const l=dist(p,c)||1,r=Math.min(165,l);return{...n,to:{x:c.x+(p.x-c.x)/l*r,y:c.y+(p.y-c.y)/l*r}}}return n}
 function helpWith(k){if(level(k)===1)return;const s=S,left=q=>s.animals.filter(a=>a.o===q&&a.st!=='sleep').length;
  return s.animals.filter(a=>a.o!==k&&a.st!=='sleep'&&a.st!=='enter'&&!a.help&&(s.me[a.o].stuck>(level(a.o)===1?STUCK*2:STUCK)||a.st!=='follow'&&s.me[a.o].on!==a)).sort((a,b)=>(a.st==='later')-(b.st==='later')||left(b.o)-left(a.o)||dist(a,s.pieces[k])-dist(b,s.pieces[k]))[0]}
 function release(k){const m=S.me[k],a=m.help;if(a){a.help=null;if(a.by===k)a.by=null}m.help=null;m.carry=null}
@@ -446,7 +447,7 @@ function toy(t,x,y,s=1){g.save();g.translate(x,y);g.scale(s,s);
  if(t==='blanket'){rr(-36,-28,72,58,9,'#6fc7a4');rr(-36,-28,72,16,8,'#fff6df');for(const i of[-20,0,20])rr(i-4,-10,8,40,3,'#4da584')}
  g.restore()}
 // turned to face its owner, a bit bigger when it's the next thing to look at
-function creature(a){g.save();if(S.me&&S.phase!=='card'){let x=a.x,y=a.y;if(a.out>0&&a.st==='roam'){const f=clamp(1-(a.out-.1)/1,0,1),e=f*f*(3-2*f);x=a.ox+(a.x-a.ox)*e;y=a.oy+(a.y-a.oy)*e;const q=1+Math.sin(e*Math.PI)*.45;g.translate(x,y);g.scale(q,q);g.translate(-a.x,-a.y)}
+function creature(a){g.save();if(S.me&&S.phase!=='card'){let x=a.x,y=a.y;if(a.out>0&&a.st==='roam'){const f=clamp(1-(a.out-.1)/.7,0,1),e=f*f*(3-2*f);x=a.ox+(a.x-a.ox)*e;y=a.oy+(a.y-a.oy)*e;const q=1+Math.sin(e*Math.PI)*.45;g.translate(x,y);g.scale(q,q);g.translate(-a.x,-a.y)}
   g.translate(a.x,a.y);g.rotate(SEATS[a.o].r*Math.PI/180);const z=1+(['tuck','dream','pen','sleep'].includes(a.st)?.42:.22)*(a.big||0);g.scale(z,z);g.translate(-a.x,-a.y)}critter(a);g.restore()}
 function critter(a){const k={...look(a.o),...SPECIES[a.sp],n:a.sp},z=a.st==='sleep',wet=false,abed=S.me&&['pen','tuck','sleep','dream'].includes(a.st)&&S.phase!=='card';if(a.st==='later')return;g.save();if(abed){g.translate(a.x,a.y);g.scale(.74,.74);g.translate(-a.x,-a.y)}
  let y=a.y;const mv=!calm&&!z&&!abed;if(mv)y-=Math.abs(Math.sin(a.hop))*(9+12*(a.big||0));if(a.shake>0)g.translate(Math.sin(clock*40)*6,0);
@@ -504,7 +505,7 @@ const load=(k,p)=>{const c=S.me[k]?.carry;if(c){const q=loc(k,62,-62),t=SEATS[k]
 function spot(k,p){if(!real.here[k])return;const col=look(k).col;g.lineWidth=9;g.strokeStyle=col;ell(p.x,p.y,p.r+34,p.r+34,col+'55');g.beginPath();g.arc(p.x,p.y,p.r+34,0,T);g.stroke()}
 // ---------- the dotted trail to the next thing. It swings through the middle of the table, so it's seen even when the thing is right beside its player ----------
 const MID={x:960,y:560};
-function trail(k){const s=S,m=s.me[k],n=m.aim;if(!n||n.a.out>0||n.a.bolt>0||s.phase!=='play'||s.owl||s.cloud)return null;
+function trail(k){const s=S,m=s.me[k],n=m.aim;if(!n||n.a.out>0||n.a.bolt>.4||s.phase!=='play'||s.owl||s.cloud)return null;
  if(!m.help&&m.stuck<lev(k,'guide'))return null;
  const p=s.pieces[k],from=p.on===false?m.den:p,to=n.to,mid={x:MID.x+(m.den.x-MID.x)*.1,y:MID.y+(m.den.y-MID.y)*.1},pull=q=>{const f=clamp((dist(q,MID)-150)/300,0,.9)*(TOYS.includes(n.pic)||m.carry?clamp(2.05-dist(from,to)/520,.12,1):.12);return{x:q.x+(mid.x-q.x)*f,y:q.y+(mid.y-q.y)*f}},c=pull(from),d=pull(to);
  if(dist(from,to)<(n.pic==='bed'?HOME_R:95))return{...n,pts:[],len:0};
@@ -515,6 +516,8 @@ const room=(k,o,r=175)=>{let v=1;for(const q in S.pieces)if(q!==k&&S.pieces[q].o
 function dots(k,t){if(t.pic==='hand')return;const col=look(k).col;for(let v=96+(calm?0:clock*45%36);v<t.len-(t.pic==='bed'?110:60);v+=36){const o=t.at(v),z=(level(k)===1?1:.62)*(level(k)===1&&v<260?1:room(k,o));if(z<.1)continue;ell(o.x,o.y,12*z,12*z,'#fff6df');ell(o.x,o.y,8.5*z,8.5*z,col)}}
 // the next thing itself, big and moving: the toy hops, the water drips, the bed waits with a picture of who sleeps there
 function beacon(k,t){const L=look(k),q=t.pic,strong=level(k)===1,w=calm?.5:clock*.9%1,b=calm?0:Math.abs(Math.sin(clock*4.5)),r0=SEATS[k].r,p=S.pieces[k];let{x,y}=t.to;
+ if(strong&&TOYS.includes(q)&&Object.keys(S.me).some(o=>o!==k&&level(o)===1&&S.me[o].carry===q&&S.pieces[o].on!==false&&dist(S.pieces[o],t.to)<200))return;   // they're just leaving with theirs
+ if(strong&&dist(p,t.to)>420&&Object.keys(S.me).some(o=>o!==k&&level(o)===1&&S.pieces[o].on!==false&&dist(S.pieces[o],t.to)<360&&S.me[o].aim&&S.me[o].aim.pic!==q)){g.save();g.globalAlpha=.4;g.translate(x*.4,y*.4);g.scale(.6,.6);if(TOYS.includes(q))toy(q,x,y);else if(q==='drink'||q==='snack')treatIcon(q,x,y,1.4);g.restore();return}
  const ring=(r)=>{if(!strong&&room(k,t.to,130)<.5)return;g.strokeStyle=L.col;for(const o of[w,(w+.5)%1]){g.globalAlpha=(1-o)*.9;g.lineWidth=10;g.beginPath();g.arc(x,y,r+o*46,0,T);g.stroke()}g.globalAlpha=1};
  const turned=(x,y,z,f)=>{g.save();g.translate(x,y);g.rotate(r0*Math.PI/180);g.translate(0,-b*20);g.scale(z,z);f();g.restore()};
  if(TOYS.includes(q)){ell(x,y,62,58,'#cfe6e4');if(strong)ring(82);turned(x,y,strong?1.75:1.35,()=>toy(q,0,0))}
@@ -582,21 +585,21 @@ function elephant(e){const w=e.go&&!calm?Math.sin(e.step)*5:0,asleep=S.phase!=='
  if(asleep){g.strokeStyle='#2a2530';g.lineWidth=7;g.beginPath();g.arc(165,-45,14,.3,Math.PI-.3);g.stroke()}else{ell(165,-48,11,14,'#241c26');ell(169,-53,4,5,'#fff')}
  ell(178,2,17,10,'#ff8f8f77');g.strokeStyle=D;g.lineWidth=10;g.beginPath();g.moveTo(-228,0);g.quadraticCurveTo(-265,40,-245,80);g.stroke();
  if(asleep){rr(-215,-30,215,150,40,'#c9a2ff');for(const x of[-170,-110,-50])sign('star',x,45,18,'#fff6df')}g.restore();
-if(!asleep&&!(e.in>0)){const n=Math.max(1,hands);for(let i=0;i<n;i++){const on=i<e.n,z=on||calm?1:1+Math.sin(clock*5+i)*.1,x=e.x-30+(i-(n-1)/2)*70,y=e.y+20+(i%2?26:-22);ell(x,y,38*z,38*z,on?'#ffd977':'#ffffff55');hand(x,y,.85*z,on?'#7a4e2c':'#fff6df')}
-  if(!e.go){const u=calm?1:clock*.9%1;mitt(e.x-330+70*Math.min(1,u*1.6),e.y+30,90,1.7,'#ffd977',clamp((1-u)*5,0,1))}}}
+if(!asleep&&!(e.in>0)){const n=Math.max(1,hands);for(let i=0;i<n;i++){const on=i<e.n,z=on||calm?1:1+Math.sin(clock*5+i)*(e.n?.2:.1),x=e.x-30+(i-(n-1)/2)*70,y=e.y+20+(i%2?26:-22);ell(x,y,38*z,38*z,on?'#ffd977':'#ffffff55');hand(x,y,.85*z,on?'#7a4e2c':'#fff6df')}
+  if(e.n<n){const u=calm?1:clock*.9%1;mitt(e.x-330+70*Math.min(1,u*1.6),e.y+30,90,1.7,'#ffd977',clamp((1-u)*5,0,1))}}}
 function hand(x,y,s,f){g.save();g.translate(x,y);g.scale(s,s);g.strokeStyle=f;g.lineCap='round';g.lineWidth=12;g.beginPath();[[-18,-26],[-6,-34],[7,-33],[19,-25]].forEach(([a,b])=>{g.moveTo(a*.7,6);g.lineTo(a,b)});g.moveTo(-10,18);g.lineTo(-32,2);g.stroke();ell(0,14,20,19,f);g.restore()}
 // the hand: wherever it appears, it shows what to do. A mitten with a sleeve in its player's color, coming from their side of the table
 function mitt(x,y,rot,s,col,al=1){g.save();g.globalAlpha=al;g.translate(x,y);g.rotate(rot*Math.PI/180);g.scale(s,s);g.lineCap='round';
  for(const[c,w]of[['#1b2b3a',9],['#fff6df',0]]){g.strokeStyle=c;g.lineWidth=17+w;g.beginPath();for(const[a,b]of[[-21,-30],[-7,-40],[8,-39],[22,-28]]){g.moveTo(a*.75,4);g.lineTo(a,b)}g.moveTo(-12,20);g.lineTo(-36,2);g.stroke();ell(0,14,26+w/2,24+w/2,c)}
  rr(-25,34,50,66,12,'#1b2b3a');rr(-20,39,40,56,9,col);g.restore()}
 // a see-through copy of the piece slides along the trail, held by the hand
-function ghost(k,t){if(t.pic==='hand')return;const m=S.me[k],L=look(k);if(level(k)>1||!t.len||t.len<200)return;const end=t.len-(t.pic==='bed'?120:TOYS.includes(t.pic)||t.pic==='snack'?125:95),D=clamp(end/420,1,2.2),u=(clock%(D+.7))/D;if(calm||u>1.25)return;
+function ghost(k,t,at){if(t.pic==='hand')return;const m=S.me[k],L=look(k);if(level(k)>1||!t.len||t.len<200)return;const end=t.len-(t.pic==='bed'?120:TOYS.includes(t.pic)||t.pic==='snack'?125:95),D=clamp(end/420,1,2.2),u=(at??clock%(D+.7))/D;if(calm||u>1.25)return;
  const e=clamp(u,0,1),v=105+(end-105)*e*e*(3-2*e),o=t.at(v),al=.95*room(k,o)*clamp(u*6,0,1)*clamp((1.25-u)*5,0,1),q=SEATS[k].r*Math.PI/180;g.save();g.globalAlpha=al;badge(L,o.x,o.y,56);g.restore();mitt(o.x-Math.sin(q)*44+Math.cos(q)*16,o.y+Math.cos(q)*44+Math.sin(q)*16,SEATS[k].r,1.15,L.col,al)}
 // a child putting both hands on their head, in front of each player: up 0 = arms down, 1 = on the head
 function kid(x,y,rot,s,L,up){const col=L.col;g.save();g.translate(x,y);g.rotate(rot*Math.PI/180);g.scale(s,s);g.lineCap='round';const skin='#f0b98a',ln='#30303f';
- rr(-34,34,68,60,24,col);badge(L,0,112,27);ell(0,0,40,40,skin);g.beginPath();g.arc(0,-4,41,Math.PI*1.02,Math.PI*1.98);g.fillStyle='#6b4326';g.fill();ell(-14,3,5,6,ln);ell(14,3,5,6,ln);g.strokeStyle=ln;g.lineWidth=5;g.beginPath();g.arc(0,11,12,.3,Math.PI-.3);g.stroke();
- for(const d of[-1,1]){const ex=d*(58+5*up),ey=84-78*up,hx=d*(25-2*up),hy=102-139*up;g.strokeStyle=ln;g.lineWidth=25;g.beginPath();g.moveTo(d*30,50);g.lineTo(ex,ey);g.lineTo(hx,hy);g.stroke();g.strokeStyle=skin;g.lineWidth=17;g.beginPath();g.moveTo(d*30,50);g.lineTo(ex,ey);g.lineTo(hx,hy);g.stroke();ell(hx,hy,17,15,ln);ell(hx,hy,13,11,skin)}g.restore()}
-const raise=o=>o.t>OWL_WARN-.4||calm?1:clamp(Math.sin((o.t-1.1)*3.6)*7+2,0,1);
+ rr(-34,34,68,60,24,col);badge(L,0,112,32);ell(0,0,40,40,skin);g.beginPath();g.arc(0,-4,41,Math.PI*1.02,Math.PI*1.98);g.fillStyle='#6b4326';g.fill();ell(-14,3,5,6,ln);ell(14,3,5,6,ln);g.strokeStyle=ln;g.lineWidth=5;g.beginPath();g.arc(0,11,12,.3,Math.PI-.3);g.stroke();
+ for(const d of[-1,1]){const ex=d*(58+5*up),ey=84-78*up,hx=d*(23+30*(1-up)),hy=96-133*up;g.strokeStyle=ln;g.lineWidth=25;g.beginPath();g.moveTo(d*30,50);g.lineTo(ex,ey);g.lineTo(hx,hy);g.stroke();g.strokeStyle=skin;g.lineWidth=17;g.beginPath();g.moveTo(d*30,50);g.lineTo(ex,ey);g.lineTo(hx,hy);g.stroke();ell(hx,hy,17,15,ln);ell(hx,hy,13,11,skin)}g.restore()}
+const raise=o=>o.t>OWL_WARN-.4||calm?1:(p=>{const e=clamp(p/.55,0,1);return e*e*(3-2*e)})(Math.max(0,o.t-.7)%1.3);
 function owl(o){const n=clamp(o.t/.7,0,1),out=clamp((o.t-OWL_WARN-OWL_WATCH+.5)/.5,0,1),y=-300+840*(1-(1-n)**3)-out*900,watch=o.t>OWL_WARN;
  g.fillStyle=`rgba(28,20,60,${.62*n*(1-out)})`;g.fillRect(0,0,W,H);g.save();g.translate(960,y);
  const up=o.caught?.55+.45*Math.sin(clock*9):raise(o),wing=()=>{for(const d of[-1,1]){g.save();g.translate(d*128,40);g.rotate(d*(.55-1.75*up)*1);ell(d*78,0,112,46,'#7d5638');ell(d*96,0,80,30,'#8f6543');g.restore()}};if(up<.5)wing();poly([[-120,-100],[-135,-205],[-40,-150]],'#8f6543');poly([[120,-100],[135,-205],[40,-150]],'#8f6543');
@@ -609,6 +612,9 @@ function night(){const s=S,d=shade.getContext('2d');d.globalCompositeOperation='
  const hole=(x,y,r,a=1)=>{if(r<8)return;const q=d.createRadialGradient(x/4,y/4,0,x/4,y/4,r/4);q.addColorStop(0,`rgba(0,0,0,${a})`);q.addColorStop(.62,`rgba(0,0,0,${a*.95})`);q.addColorStop(1,'rgba(0,0,0,0)');d.fillStyle=q;d.fillRect((x-r)/4,(y-r)/4,r/2,r/2)};
  for(const k in s.me){const p=s.pieces[k],L=s.lamp?.[k],n=s.me[k].aim;const rest=level(k)===1&&s.me[k].home&&!['hand','bed'].includes(n?.pic);if(p.on!==false)hole(p.x,p.y,level(k)===1?170:125,rest?.35:level(k)===1?.85:.5);if(L&&L.r>8){if(n?.pic==='bed'&&n.to===s.me[n.a.o].den)for(const u of[-150,0,150]){const c=loc(n.a.o,u);hole(c.x,c.y,L.r*.85)}hole(L.x,L.y,L.r)}}
  g.drawImage(shade,0,0,W,H)}
+// just asleep at level 1: seen beside the piece that would hide it
+function shown(a){const m=S.me[a.o],p=S.pieces[a.o];if(level(a.o)>1||!(m.rest>0)||m.last!==a||a.st!=='sleep'||p.on===false)return a;const q=SEATS[a.o].r*Math.PI/180,C=Math.cos(q),N=Math.sin(q),pu=(p.x-a.x)*C+(p.y-a.y)*N,v=-(p.x-a.x)*N+(p.y-a.y)*C;if(Math.hypot(pu,v)>125)return a;
+ const c=SEATS[a.o],mid=(p.x-c.x)*C+(p.y-c.y)*N,d=mid>0?-1:1,u=pu+d*140;return{...a,x:a.x+C*u,y:a.y+N*u}}
 // in the light: what its player is busy with
 const lit=a=>{const m=S.me[a.o],p=S.pieces[a.o];return a.out>0||a.big>.05||m.aim?.a===a&&level(a.o)===1||['follow','enter','tuck','dream'].includes(a.st)||a.eat>0||a.help||level(a.o)>1&&(a.st==='pen'&&dist(p,m.den)<300||a.st==='roam'&&p.on!==false&&dist(a,p)<230)};
 function render(){g.setTransform(Q,0,0,Q,0,0);g.drawImage(bg,0,0);const s=S;if(s.phase==='lobby')return drawLobby();if(s.phase==='card')return;for(let i=0;i<Math.min(40,s.glow||0);i++)ell(40+(i*241)%1840,14+(i*37)%66,5,5,'#ffe39a');
@@ -623,15 +629,16 @@ function render(){g.setTransform(Q,0,0,Q,0,0);g.drawImage(bg,0,0);const s=S;if(s
  const pack=[...s.animals].sort((a,b)=>a.y-b.y);
  if(s.phase==='play'){pack.filter(a=>!lit(a)).forEach(creature);night();
   const ways=Object.keys(s.me).map(k=>[k,trail(k)]).filter(w=>w[1]);
-  const mine=a=>level(a.o)===1&&s.me[a.o].aim?.a===a;pack.filter(a=>lit(a)&&!mine(a)).forEach(creature);
-  for(const[k,q]of ways)dots(k,q);for(const[k,q]of ways)beacon(k,q);pack.filter(mine).forEach(creature);for(const[k,q]of ways)ghost(k,q);
+  const mine=a=>level(a.o)===1&&s.me[a.o].aim?.a===a;pack.filter(a=>lit(a)&&!mine(a)).forEach(a=>creature(shown(a)));
+  for(const[k,q]of ways)beacon(k,q);for(const[k,q]of ways)dots(k,q);pack.filter(mine).forEach(creature);const demo=ways.filter(([k,q])=>level(k)===1&&q.len>=200&&q.pic!=='hand'),near=demo.length===2&&demo[0][1].pts.some((a,i)=>i%6===0&&demo[1][1].pts.some((b,j)=>j%6===0&&dist(a,b)<280));demo.forEach(([k,q],i)=>{if(!near)ghost(k,q);else if((clock/2.9|0)%2===i)ghost(k,q,clock%2.9)});
   for(const a of pack)if(a.st==='tuck'||a.st==='dream')rubHint(a)}
  else if(!s.ele)pack.forEach(creature);
- if(s.ele&&s.phase!=='play'){pack.forEach(creature);g.fillStyle='#07112888';g.fillRect(0,0,W,H);const z=calm||s.phase!=='elephant'?1:1+Math.sin(clock*4)*.03;ell(1310,740,330*z,110*z,'#ffe39a33');ell(1310,745,250*z,60*z,'#8f7cc8');ell(1310,740,225*z,48*z,'#b9a5ea')}
+ if(s.ele&&s.phase!=='play'){pack.forEach(creature);g.fillStyle='#07112888';g.fillRect(0,0,W,H);const z=calm||s.phase!=='elephant'?1:1+Math.sin(clock*4)*.03;if(s.ele.go||s.phase!=='elephant')ell(1310,740,330*z,110*z,'#ffe39a33');else g.globalAlpha=.5;ell(1310,745,250*z,60*z,'#8f7cc8');ell(1310,740,225*z,48*z,'#b9a5ea');g.globalAlpha=1}
  if(s.ele)elephant(s.ele);
  if(s.phase==='play')for(const k in s.pieces){if(mapped(k))spot(k,s.pieces[k]);else token(look(k),s.pieces[k],SEATS[k].r);if(s.pieces[k].on!==false)load(k,s.pieces[k])}
  const busy=Object.keys(s.me).some(k=>level(k)===1&&!s.me[k].done);for(const f of s.flies){if(busy&&f.k&&level(f.k)>1){ell(f.x,f.y,18,18,'#ffe39a30');ell(f.x,f.y,7,7,'#fff3a8aa');continue}const w=calm?0:Math.sin(clock*22+f.t)*.5,p=calm?1:1+Math.sin(clock*5+f.t)*.15;ell(f.x,f.y,58*p,58*p,'#ffe39a40');ell(f.x,f.y,38*p,38*p,'#ffe39a66');g.save();g.translate(f.x,f.y);g.rotate(f.k?SEATS[f.k].r*Math.PI/180:0);ell(-22,-20,10,20,'#ffffffcc',-.7+w);ell(22,-20,10,20,'#ffffffcc',.7-w);ell(0,0,23,23,'#fff3a8');ell(-7,-2,3,4,'#4a3a20');ell(7,-2,3,4,'#4a3a20');g.strokeStyle='#4a3a20';g.lineWidth=3;g.beginPath();g.arc(0,4,6,.3,Math.PI-.3);g.stroke();g.restore()}
- for(const q of s.stars){const w=q.lit||calm?1:1+Math.sin(clock*4+q.x)*.1;ell(q.x,q.y,72,72,q.lit?'#ffe39a44':'#102e3177');sign('star',q.x,q.y,(q.lit?60:52)*w,q.lit?'#ffe39a':'#d8c6ff')}
+ if(s.phase==='won'){const e=clamp((2.8-s.end)/1.1,0,1);g.fillStyle=`rgba(7,17,40,${.45*e})`;g.fillRect(0,0,W,H);if(s.ele)elephant(s.ele)}
+ for(const[i,q0]of s.stars.entries()){let q=q0;if(s.phase==='won'){const e=clamp((2.8-s.end-i*.05)/1,0,1),v=e*e*(3-2*e),x=q.x+(120+i*(1680/Math.max(1,s.stars.length-1))-q.x)*v,y=q.y+(48-q.y)*v;sign('star',x,y,60-34*v,'#ffe39a');continue}const w=q.lit||calm?1:1+Math.sin(clock*4+q.x)*.1;ell(q.x,q.y,72,72,q.lit?'#ffe39a44':'#102e3177');sign('star',q.x,q.y,(q.lit?60:52)*w,q.lit?'#ffe39a':'#d8c6ff')}
  if(s.phase==='stars'&&!calm){const got=new Set;for(const k in s.me){const o=loc(k,0,-150),q=s.stars.filter(q=>!q.lit&&!got.has(q)).sort((a,b)=>dist(a,o)-dist(b,o))[0];if(!q)break;got.add(q);const v=46+34*Math.abs(Math.sin(clock*4)),r=SEATS[k].r*Math.PI/180;mitt(q.x-Math.sin(r)*v,q.y+Math.cos(r)*v,SEATS[k].r,1.2,look(k).col)}}
  for(const b of s.bits){g.globalAlpha=1-b.t/b.l;if(b.kind==='drop')ell(b.x,b.y,8,10,'#d9f1ff');else if(b.kind==='spark')sign('star',b.x,b.y,11,'#ffe39a');else{ell(b.x-6,b.y,8,8,'#ff7d95');ell(b.x+6,b.y,8,8,'#ff7d95');poly([[b.x-13,b.y+3],[b.x+13,b.y+3],[b.x,b.y+18]],'#ff7d95')}g.globalAlpha=1}
  if(s.cloud)cloud(s.cloud);if(s.owl)owl(s.owl)}
