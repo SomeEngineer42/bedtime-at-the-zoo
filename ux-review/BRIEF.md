@@ -7,10 +7,9 @@ A 23.8" touchscreen lying flat on a table like a board game. Up to five family m
 The child you represent is 3, can't read, does not know the rules, wasn't listening when a parent explained, sees the table from THEIR edge, and has a 2-second attention span. They sit at the BOTTOM edge, on the LEFT, and have the ORANGE ROBOT. Four other people play at the same time, so the rest of the table is alive. Assume the sound is off (a noisy room): the screen alone must do it.
 
 ## Method - the order matters
-1. BLIND. Look at the frames in the folder you are given, in number order (a, b, c = the same moment, about a second apart; compare them for motion). DON'T open key.json, notes, source code or other folders yet. For each numbered moment write down, before going on: (i) the first thing the eye goes to; (ii) what this 3-year-old does next: which object they move or touch, and to WHERE as approximate x,y in a 1920x1080 table (the pictures are 1440x810: multiply by 1.333); (iii) how sure, 0-100%; (iv) what pulls them the wrong way. Answer as the child, not as a clever adult who can work it out. If an adult would have to reason, the child is lost.
-2. REVEAL. Now open key.json (what the child should really have done). Mark each moment HIT, PARTLY or MISS, and score clarity 0-10 (9 = nearly every 3-year-old does it within 3 seconds with no help; 7 = most, after hesitating; 5 = coin toss; below 5 = lost).
-3. PREVIOUS ROUND. If notes.md exists in the folder, read it now: what was found last time and what was changed. Say for each: fixed / not fixed / made something worse.
-4. VERDICT. Rank the problems, worst first. For each: which frames, what the child does wrong, why (attention, contrast, clutter, meaning, motion, timing), and the concrete change you'd make on screen. Prefer removing and quieting things over adding more. Say what works and must not be touched.
+1. BLIND. Each moment has two pictures in the folder you are given: `NN.jpg` (the table as it looks) and `NN-film.jpg` (eight frames of the next 2-3 seconds, read left to right, top to bottom, with the time in the corner; nobody moves a piece meanwhile). Look at both, in number order. Judge what the child sees over those seconds, including movement. DON'T open key.json, source code or other folders yet. For each numbered moment write down, before going on: (i) the first thing the eye goes to; (ii) what this 3-year-old does next: which object they move or touch, and to WHERE as approximate x,y in a 1920x1080 table (the pictures are 1440x810: multiply by 1.333); (iii) how sure, 0-100%; (iv) what pulls them the wrong way. Answer as the child, not as a clever adult who can work it out. If an adult would have to reason, the child is lost.
+2. REVEAL. Now open key.json (what the child should really have done). Mark each moment HIT, PARTLY or MISS, and score clarity 0-10 (10 = no 3-year-old could get it wrong; 9 = nearly every 3-year-old does it within 3 seconds with no help; 8 = most do it at once, a few hesitate; 7 = most, after hesitating; 5 = coin toss; below 5 = lost).
+3. VERDICT. Rank the problems, worst first. For each: which frames, what the child does wrong, why (attention, contrast, clutter, meaning, motion, timing), and the concrete change you'd make on screen. Prefer removing and quieting things over adding more. Say what works and must not be touched.
 
 ## Limits to respect
 - Five people, one shared screen, everyone plays at once. Older players (levels 2-3) need something to think about, but can be made visually quieter.
@@ -21,5 +20,4 @@ The child you represent is 3, can't read, does not know the rules, wasn't listen
 - Table: moment | eye goes to | child does | HIT/PARTLY/MISS | clarity 0-10
 - Blind hit rate (HIT / all), average clarity, lowest three moments
 - Ranked problems with fixes (max 8)
-- Previous findings: fixed or not (if notes.md exists)
-- Final line: `VERDICT: PASS` only if every moment scores 9 or more and there is nothing you'd still change for this child; otherwise `VERDICT: FAIL`
+- Final line: `VERDICT: PASS` only if every moment scores 9 or more; otherwise `VERDICT: FAIL`
