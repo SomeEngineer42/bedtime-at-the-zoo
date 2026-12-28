@@ -33,7 +33,9 @@ function round(who,max=600){const seats=Object.keys(who);zoo.setHands(seats.leng
 function ending(n){const S=zoo.S,e=S.ele,o={};run(1.4);const x0=e.x,ids=[...Array(n)].map((_,i)=>11+i);ids.slice(1).forEach((p,i)=>D(p,e.x-120+i*60,e.y));run(1);o.oneHandShort=Math.round(e.x-x0);const x1=e.x;D(ids[0],e.x+150,e.y+40);run(1);o.allHands=Math.round(e.x-x1);
  for(let i=0;i<600&&S.phase==='elephant';i++){ids.forEach((p,i)=>M(p,e.x-120+i*60,e.y));tick()}ids.forEach(U);S.stars.forEach((s,i)=>{D(20+i,s.x,s.y);U(20+i)});o.stars=S.phase;run(3.5);o.title=document.getElementById('title').textContent;return o}
 const FAMILY={left:'three',bottomLeft:'four',right:'six',bottomRight:'adult',top:'adult'},KIDS={left:'three',bottomLeft:'four',right:'six'};
-const pt={D,M,U,btn,run,lock,round,ending,KID,FAMILY,KIDS};window.pt=pt;
+// round length for slower families: everyone at a share of the usual speed
+const lengths=(speeds=[1,.5,.35],n=3)=>Object.fromEntries(speeds.map(v=>{const was=structuredClone(KID);for(const k in KID)KID[k][0]*=v;const r=[...Array(n)].map(()=>round(FAMILY));Object.assign(KID,was);return[v,r.map(q=>q.secs+(q.phase==='elephant'?'':q.phase)+' gap '+Math.max(...Object.values(q.players).map(p=>p.longestGap)))]}));
+const pt={D,M,U,btn,run,lock,round,ending,lengths,KID,FAMILY,KIDS};window.pt=pt;
 pt.all=()=>{zoo.setSound(false);const o={};o.family=round(FAMILY);o.familyEnd=ending(5);o.kids=round(KIDS);o.kidsEnd=ending(3);o.solo=round({left:'four'});o.soloEnd=ending(1);
  // ownership: another player's piece can't take or tuck in my animals
  zoo.setHands(2);zoo.mem.lv={};zoo.mem.seat={};btn('go');lock();let S=zoo.S;S.acts=[];S.animals.forEach(q=>q.later=null);const [a]=S.animals.filter(a=>a.o==='left'),P=S.pieces;Object.assign(a,{x:500,y:550});P.left.x=112;P.left.y=450;P.right.x=500;P.right.y=550;run(1);o.strangerIgnored=a.st==='roam'&&!a.fed;
@@ -65,13 +67,15 @@ pt.wander=()=>{zoo.setSound(false);const o={};zoo.setHands(2);zoo.mem.lv={};zoo.
   a=d();zoo.S.animals.forEach(q=>q.st='sleep');zoo.S.animals[1].st='tuck';a.dreamt=false;a.dreamT=.1;run(.5);o.noDreamAtTheEnd=a.st==='sleep'}
  zoo.menu();zoo.mem.lv={};zoo.mem.seat={};return o};
 // the dotted trail, and helping whoever is behind
-pt.help=()=>{zoo.setSound(false);const o={},start=(n,lv)=>{zoo.setHands(n);zoo.mem.seat={};zoo.mem.lv={};if(lv)zoo.mem.who.forEach(i=>zoo.mem.lv[i]=lv);zoo.menu();btn('go');lock();const S=zoo.S;S.acts=[];S.animals.forEach(q=>q.later=null);return S},mine=(S,k)=>S.animals.filter(a=>a.o===k),park=(S,k,x,y)=>{S.pieces[k].x=x;S.pieces[k].y=y};
+pt.help=()=>{zoo.setSound(false);const o={},start=(n,lv)=>{zoo.setHands(n);zoo.mem.seat={};zoo.mem.lv={};if(lv)zoo.mem.who.forEach(i=>zoo.mem.lv[i]=lv);zoo.menu();btn('go');lock();const S=zoo.S;S.acts=[];for(const k in S.me)S.me[k].rest=0;run(.2);S.animals.forEach(q=>{q.later=null;q.out=0});return S},mine=(S,k)=>S.animals.filter(a=>a.o===k),park=(S,k,x,y)=>{S.pieces[k].x=x;S.pieces[k].y=y};
  let S=start(2),A=mine(S,'left');run(.1);o.trailAtOnce=!!zoo.trail('left');
  // a toy right beside its player still gets a trail through the middle
  S=start(3);A=mine(S,'bottomLeft');A.forEach(q=>q.st='sleep');Object.assign(A[0],{st:'pen',toy:'blanket',toys:['blanket'],x:470,y:950});park(S,'bottomLeft',500,900);run(.1);{const t=zoo.trail('bottomLeft');o.curves=t.pic==='blanket'&&Math.min(...t.pts.map(q=>q.y))<760}
  S=start(2,3);A=mine(S,'left');A[1].st='sleep';run(1);o.level3WaitsFirst=!zoo.trail('left');park(S,'left',112,750);A[0].st='pen';A[0].x=112;A[0].y=560;A.slice(2).forEach(q=>q.st='sleep');run(8);o.level3ShowsLater=!!zoo.trail('left');
  // helping: right is finished, left still has two
- const two=()=>{const S=start(2),A=mine(S,'left');S.animals.forEach(q=>{q.st='sleep';q.dreamt=true});Object.assign(A[0],{st:'pen',toy:'boat',toys:['boat'],x:112,y:560});Object.assign(A[1],{st:'pen',toy:'ball',toys:['ball'],x:112,y:480});park(S,'left',300,700);park(S,'right',1500,600);return S};
+ const two=()=>{const S=start(2),A=mine(S,'left');zoo.mem.lv[zoo.seats.right.id]=2;   // level 1 players are never sent to help
+  S.animals.forEach(q=>{q.st='sleep';q.dreamt=true});Object.assign(A[0],{st:'pen',toy:'boat',toys:['boat'],x:112,y:560});Object.assign(A[1],{st:'pen',toy:'ball',toys:['ball'],x:112,y:480});park(S,'left',300,700);park(S,'right',1500,600);return S};
+ S=two();zoo.mem.lv={};run(.3);o.level1StaysHome=!S.me.right.help&&S.flies.length>0;
  S=two();run(.3);A=mine(S,'left');const h=S.me.right.help;o.helps=!!h&&h!==S.me.left.on;const T=TOY[h.toy];park(S,'right',T.x,T.y);run(.7);o.helperCarries=S.me.right.carry===h.toy;park(S,'right',200,h.y);run(.2);o.helperDelivers=h.st==='tuck';h.tuck=.95;D(9,S.pieces.right.x,S.pieces.right.y);for(let i=0;i<6;i++)M(9,h.x+(i%2)*60,h.y);U(9);o.helperTucks=h.st==='sleep';run(.2);o.leavesTheLastOne=!S.me.right.help;run(9);o.stepsInWhenStuck=S.me.right.help===A.find(a=>a.st!=='sleep');
  S=two();A=mine(S,'left');Object.assign(A[1],{st:'roam',fed:true,x:600,y:600});Object.assign(A[0],{st:'dream',bedT:0,pats:0});run(.2);o.claimsRoamer=S.me.right.help===A[1];park(S,'right',A[1].x,A[1].y);run(.4);o.followsHelper=A[1].st==='follow'&&A[1].by==='right';for(let x=600;x>150;x-=8){park(S,'right',x,560);tick()}run(4);o.helperLeadsHome=A[1].st==='pen';
  zoo.menu();zoo.mem.lv={};zoo.mem.seat={};return o};
