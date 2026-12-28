@@ -1,0 +1,10 @@
+// Scripted check that the table's hands really work the game, without agents.
+process.env.NOSERVE = "1"; const { Table, TABLES } = await import("./table.mjs");
+const t = new Table("smoke", TABLES.family), P = t.P; const all = (f) => { for (const n in P) t.submit(P[n], f(n) || {}, (s) => { if (n === "sam") last = s; }); }; let last = "";
+all(() => ({ ready: true })); console.log(last); let i = 0;
+while (!t.over && i++ < 90) { const S = t.S, A = S.animals, nm = (a) => t.names.get(a), h = A.find((a) => !a.fed && a.st === "roam"), left = A.find((a) => a.fed && a.st === "roam"), fo = A.filter((a) => a.st === "follow"), pen = A.find((a) => a.st === "pen");
+  all((n) => { if (S.owl) return { do: [{ a: "release" }, { a: "release", hand: 2 }] }; if (S.phase === "elephant") return { do: [{ a: "push", t: "elephant" }] }; if (S.phase === "stars") return { do: S.stars.map((s, i) => ({ s, i })).filter((q) => !q.s.lit).slice(0, 3).map((q) => ({ a: "tap", t: "star" + (q.i + 1) })) };
+    if (n === "maya") return h ? { do: [{ a: "tap", t: nm(h) }, { a: "tap", t: nm(h) }] } : {}; if (n === "leo") return { do: [...(P.leo.hands[0].held ? [] : [{ a: "grab", t: "lantern" }]), { a: "move", t: left && left.x < 760 && fo.length < 3 ? nm(left) : fo[0] ? ["circle", "star", "triangle", "square"][fo[0].k] : left ? nm(left) : "600,500" }] };
+    if (n === "ava") return { do: [...(fo[0] ? [...(P.ava.hands[0].held ? [] : [{ a: "grab", t: "key" }]), { a: "aim", t: ["circle", "star", "triangle", "square"][fo[0].k] }] : []), ...(pen ? [{ hand: 2, a: "grab", t: pen.toy }, { hand: 2, a: "move", t: nm(pen) }, { hand: 2, a: "release" }] : [])] };
+    const b = n === "sam" ? "b0" : "b1"; return P[n].hands[0].held ? {} : { do: [{ a: "grab", t: b }] }; }); if (i === 6) console.log(last); }
+console.log(last); console.log(JSON.stringify(t.log.filter((l) => l.type === "round"), (k, v) => typeof v === "number" ? +v.toFixed(1) : v, 1)); console.log(t.log.filter(l=>l.type==="turn").map(l=>l.turn+" "+l.t+" "+l.phase+" "+l.events.join(" ")).join("\n").slice(0,5000));

@@ -1,0 +1,10 @@
+#!/usr/bin/env bash
+# Runs Board Connect in its container: ./board ls, ./board pair, ./board apps, ./board --help
+# Uses this computer's network directly so it can find the Board. The pairing token stays in board-tool/config.
+set -euo pipefail
+cd "$(dirname "$0")"
+docker image inspect board-connect:local >/dev/null 2>&1 || docker build -q -t board-connect:local board-tool >/dev/null
+mkdir -p board-tool/config; chmod 700 board-tool/config
+tty=(); [ -t 0 ] && [ -t 1 ] && tty=(-it)
+exec docker run --rm "${tty[@]}" --network host -u "$(id -u):$(id -g)" --cap-drop ALL --security-opt no-new-privileges \
+  -v "$PWD/board-tool/config:/config" -v "$PWD:/w" -w /w ${BOARD_HOST:+-e BOARD_HOST} board-connect:local "$@"
